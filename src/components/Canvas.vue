@@ -116,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TemplateElement, ElementStyle } from '@/types'
 import { useStore } from '@/store'
@@ -330,9 +330,7 @@ const handleCanvasClick = () => {
 }
 
 const handleElementClick = (element: TemplateElement, event: MouseEvent) => {
-  if (!element.locked) {
-    store.setSelectedElement(element.id)
-  }
+  store.setSelectedElement(element.id)
 }
 
 const handleElementMouseDown = (element: TemplateElement, event: MouseEvent) => {
@@ -518,6 +516,83 @@ const handleDrop = (event: DragEvent) => {
     }
   }
 }
+
+const handleKeyDown = (event: KeyboardEvent) => {
+  const selectedElement = store.selectedElement.value
+  
+  if ((event.key === 'Delete' || event.key === 'Backspace') && selectedElement && !selectedElement.locked) {
+    const activeElement = document.activeElement
+    const isEditingText = activeElement && activeElement.classList.contains('element-text')
+    
+    if (!isEditingText) {
+      event.preventDefault()
+      store.deleteElement(selectedElement.id)
+      ElMessage.success('元素已删除')
+    }
+  }
+  
+  if ((event.ctrlKey || event.metaKey) && event.key === 'c' && selectedElement) {
+    event.preventDefault()
+    store.copyElements([selectedElement.id])
+    ElMessage.success('元素已复制到剪贴板')
+  }
+  
+  if ((event.ctrlKey || event.metaKey) && event.key === 'v') {
+    event.preventDefault()
+    store.pasteElements()
+  }
+  
+  if ((event.ctrlKey || event.metaKey) && event.key === 'd' && selectedElement && !selectedElement.locked) {
+    event.preventDefault()
+    store.duplicateElement(selectedElement.id)
+    ElMessage.success('元素已复制')
+  }
+  
+  if (selectedElement && !selectedElement.locked) {
+    const moveStep = snapToGridValue.value ? gridSize.value : 1
+    
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      store.updateElement(selectedElement.id, {
+        y: selectedElement.y - moveStep
+      })
+    }
+    
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      store.updateElement(selectedElement.id, {
+        y: selectedElement.y + moveStep
+      })
+    }
+    
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      store.updateElement(selectedElement.id, {
+        x: selectedElement.x - moveStep
+      })
+    }
+    
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      store.updateElement(selectedElement.id, {
+        x: selectedElement.x + moveStep
+      })
+    }
+  }
+  
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    store.setSelectedElement(null)
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+})
 </script>
 
 <style scoped>

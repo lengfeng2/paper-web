@@ -166,9 +166,18 @@ export const useStore = () => {
   }
 
   const loadTemplate = (template: Template) => {
-    state.currentTemplate = JSON.parse(JSON.stringify(template))
-    state.currentTemplate.updatedAt = Date.now()
+    const cloned = JSON.parse(JSON.stringify(template)) as Template
+    cloned.id = `template_${Date.now()}`
+    cloned.updatedAt = Date.now()
+    
+    cloned.elements = cloned.elements.map(el => ({
+      ...el,
+      id: `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+    }))
+    
+    state.currentTemplate = cloned
     state.selectedElementId = null
+    state.excelData = null
   }
 
   const setExcelData = (data: ExcelData | null) => {

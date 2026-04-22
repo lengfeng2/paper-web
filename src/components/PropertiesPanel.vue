@@ -2,6 +2,24 @@
   <aside class="properties-panel">
     <div class="panel-header">
       <span class="panel-title">属性面板</span>
+      <template v-if="selectedElement">
+        <el-tag
+          v-if="selectedElement.locked"
+          type="warning"
+          size="small"
+          class="locked-tag"
+        >
+          <el-icon><Lock /></el-icon>已锁定
+        </el-tag>
+        <el-button
+          v-if="selectedElement.locked"
+          type="text"
+          size="small"
+          @click="handleUnlock"
+        >
+          解锁
+        </el-button>
+      </template>
     </div>
     
     <div v-if="!selectedElement" class="no-selection">
@@ -9,6 +27,15 @@
     </div>
     
     <div v-else class="properties-content">
+      <el-alert
+        v-if="selectedElement.locked"
+        title="元素已锁定，无法编辑。点击「解锁」按钮进行编辑。"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="lock-alert"
+      />
+
       <el-tabs v-model="activeTab" type="card">
         <el-tab-pane label="位置大小" name="position">
           <div class="property-section">
@@ -470,6 +497,13 @@ const handleMoveDown = () => {
     store.moveElementDown(selectedElement.value.id)
   }
 }
+
+const handleUnlock = () => {
+  if (selectedElement.value) {
+    store.updateElement(selectedElement.value.id, { locked: false })
+    ElMessage.success('元素已解锁')
+  }
+}
 </script>
 
 <style scoped>
@@ -492,6 +526,14 @@ const handleMoveDown = () => {
   font-size: 14px;
   font-weight: 600;
   color: #303133;
+}
+
+.locked-tag {
+  margin-left: 12px;
+}
+
+.lock-alert {
+  margin-bottom: 12px;
 }
 
 .no-selection {

@@ -405,6 +405,7 @@ const createInvoiceTemplate = (): Template => {
   
   for (let i = 0; i < 8; i++) {
     const y = 115 + i * 12
+    
     elements.push({
       id: generateId('row_line'),
       type: 'line',
@@ -423,6 +424,36 @@ const createInvoiceTemplate = (): Template => {
         borderWidth: 0.3,
         borderColor: '#cccccc'
       }
+    })
+    
+    const dataCellPositions = [25, 100, 130, 160]
+    const dataCellWidths = [70, 25, 25, 25]
+    const dataFields = ['项目', '数量', '单价', '金额']
+    
+    dataCellPositions.forEach((pos, colIndex) => {
+      elements.push({
+        id: generateId(`data_row_${i}_col_${colIndex}`),
+        type: 'text',
+        x: pos,
+        y: y - 10,
+        width: dataCellWidths[colIndex],
+        height: 10,
+        rotation: 0,
+        opacity: 1,
+        zIndex: 100 + i * 10 + colIndex,
+        locked: false,
+        visible: true,
+        content: `{{${dataFields[colIndex]}}}`,
+        style: {
+          ...createDefaultStyle(),
+          fontSize: 9,
+          textAlign: 'center'
+        },
+        dataBinding: {
+          enabled: true,
+          fieldName: dataFields[colIndex]
+        }
+      })
     })
   }
   
