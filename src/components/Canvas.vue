@@ -33,7 +33,6 @@
               :data-id="element.id"
               @click.stop="handleElementClick(element, $event)"
               @mousedown="handleElementMouseDown(element, $event)"
-              v-show="element.visible"
             >
               <template v-if="element.type === 'text'">
                 <div
@@ -43,8 +42,9 @@
                   @blur="handleTextBlur(element, $event)"
                   @keydown="handleTextKeydown(element, $event)"
                   @dblclick="handleTextDblClick(element, $event)"
-                  :inner-text="getElementContent(element)"
+                  :data-element-id="element.id"
                 >
+                  {{ getElementContent(element) }}
                 </div>
                 <div
                   v-if="element.dataBinding?.enabled"
@@ -93,15 +93,7 @@
               
               <template v-else-if="element.type === 'qrcode'">
                 <div class="element-qrcode" :style="getQRCodeStyle(element)">
-                  <img
-                    v-if="getQRCodeUrl(element.id)"
-                    :src="getQRCodeUrl(element.id)"
-                    alt="QR Code"
-                    class="qrcode-image"
-                  />
-                  <div v-else class="qrcode-sim">
-                    <el-icon :size="32"><QRCode /></el-icon>
-                  </div>
+                  <QRCodeElement :element="element" :get-element-content="getElementContent" />
                 </div>
               </template>
               
@@ -131,10 +123,10 @@
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import QRCode from 'qrcode'
 import type { TemplateElement, ElementStyle } from '@/types'
 import { useStore } from '@/store'
 import { mmToPx, snapToGrid } from '@/utils/helpers'
+import QRCodeElement from './QRCodeElement.vue'
 
 const store = useStore()
 
@@ -155,8 +147,6 @@ const resizeElement = ref<TemplateElement | null>(null)
 const resizeDirection = ref('')
 const dragStart = reactive({ x: 0, y: 0 })
 const elementStart = reactive({ x: 0, y: 0, width: 0, height: 0 })
-
-const qrcodeCache = reactive<Record<string, string>>({})
 
 const sortedElements = computed(() => {
   return [...template.value.elements].sort((a, b) => a.zIndex - b.zIndex)
@@ -474,53 +464,6 @@ const handleTextDblClick = (element: TemplateElement, event: MouseEvent) => {
     return
   }
   store.setSelectedElement(element.id)
-}
-
-const generateQRCode = async (content: string, elementId: string): Promise<string | null> => {
-  if (!content || content.trim() === '') {
-    return null
-  }
-  
-  const cacheKey = `${elementId}_${content}`
-  if (qrcodeCache[cacheKey]) {
-    return qrcodeCache[cacheKey]
-  }
-  
-  try {
-    const dataUrl = await QRCode.toDataURL(content, {
-      width: 200,
-      margin: 1,
-      color: {
-        dark: '#000000',
-        light: '#ffffff'
-      }
-    })
-    qrcodeCache[cacheKey] = dataUrl
-    return dataUrl
-  } catch (error) {
-    console.error('Failed to generate QR code:', error)
-    return null
-  }
-}
-
-const getQRCodeUrl = (elementId: string): string | null => {
-  const element = template.value.elements.find(el => el.id === elementId)
-  if (!element || element.type !== 'qrcode') {
-    return null
-  }
-  
-  const content = getElementContent(element)
-  if (!content || content.trim() === '') {
-    return null
-  }
-  
-  const cacheKey = `${elementId}_${content}`
-  if (qrcodeCache[cacheKey]) {
-    return qrcodeCache[cacheKey]
-  }
-  
-  generateQRCode(content, elementId)
-  return null
 }
 
 const handleDragOver = (event: DragEvent) => {
