@@ -39,11 +39,18 @@
                 <div
                   class="element-text"
                   :style="getTextStyle(element)"
-                  contenteditable="true"
+                  :contenteditable="!element.locked && !element.dataBinding?.enabled"
                   @blur="handleTextBlur(element, $event)"
                   @keydown="handleTextKeydown(element, $event)"
+                  @dblclick="handleTextDblClick(element, $event)"
+                  :inner-text="getElementContent(element)"
                 >
-                  {{ getElementContent(element) }}
+                </div>
+                <div
+                  v-if="element.dataBinding?.enabled"
+                  class="data-binding-indicator"
+                >
+                  <el-icon :size="12"><Link /></el-icon>
                 </div>
               </template>
               
@@ -86,8 +93,14 @@
               
               <template v-else-if="element.type === 'qrcode'">
                 <div class="element-qrcode" :style="getQRCodeStyle(element)">
-                  <div class="qrcode-sim">
-                    <div class="qrcode-text">{{ getElementContent(element).substring(0, 20) }}...</div>
+                  <img
+                    v-if="getQRCodeUrl(element.id)"
+                    :src="getQRCodeUrl(element.id)"
+                    alt="QR Code"
+                    class="qrcode-image"
+                  />
+                  <div v-else class="qrcode-sim">
+                    <el-icon :size="32"><QRCode /></el-icon>
                   </div>
                 </div>
               </template>
@@ -116,8 +129,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, computed, reactive, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import QRCode from 'qrcode'
 import type { TemplateElement, ElementStyle } from '@/types'
 import { useStore } from '@/store'
 import { mmToPx, snapToGrid } from '@/utils/helpers'
@@ -141,6 +155,8 @@ const resizeElement = ref<TemplateElement | null>(null)
 const resizeDirection = ref('')
 const dragStart = reactive({ x: 0, y: 0 })
 const elementStart = reactive({ x: 0, y: 0, width: 0, height: 0 })
+
+const qrcodeCache = reactive<Record<string, string>>({})
 
 const sortedElements = computed(() => {
   return [...template.value.elements].sort((a, b) => a.zIndex - b.zIndex)
@@ -452,6 +468,61 @@ const handleTextKeydown = (element: TemplateElement, event: KeyboardEvent) => {
   }
 }
 
+const handleTextDblClick = (element: TemplateElement, event: MouseEvent) => {
+  if (element.locked || element.dataBinding?.enabled) {
+    event.preventDefault()
+    return
+  }
+  store.setSelectedElement(element.id)
+}
+
+const generateQRCode = async (content: string, elementId: string): Promise<string | null> => {
+  if (!content || content.trim() === '') {
+    return null
+  }
+  
+  const cacheKey = `${elementId}_${content}`
+  if (qrcodeCache[cacheKey]) {
+    return qrcodeCache[cacheKey]
+  }
+  
+  try {
+    const dataUrl = await QRCode.toDataURL(content, {
+      width: 200,
+      margin: 1,
+      color: {
+        dark: '#000000',
+        light: '#ffffff'
+      }
+    })
+    qrcodeCache[cacheKey] = dataUrl
+    return dataUrl
+  } catch (error) {
+    console.error('Failed to generate QR code:', error)
+    return null
+  }
+}
+
+const getQRCodeUrl = (elementId: string): string | null => {
+  const element = template.value.elements.find(el => el.id === elementId)
+  if (!element || element.type !== 'qrcode') {
+    return null
+  }
+  
+  const content = getElementContent(element)
+  if (!content || content.trim() === '') {
+    return null
+  }
+  
+  const cacheKey = `${elementId}_${content}`
+  if (qrcodeCache[cacheKey]) {
+    return qrcodeCache[cacheKey]
+  }
+  
+  generateQRCode(content, elementId)
+  return null
+}
+
 const handleDragOver = (event: DragEvent) => {
   event.preventDefault()
   event.dataTransfer!.dropEffect = 'copy'
@@ -735,8 +806,25 @@ onUnmounted(() => {
   color: #000;
 }
 
+.data-binding-indicator {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: #409eff;
+  font-size: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.qrcode-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .qrcode-sim {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100%;
