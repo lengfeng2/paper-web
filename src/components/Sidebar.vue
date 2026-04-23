@@ -8,7 +8,7 @@
             <div
               class="tool-item"
               @click="addElement('text')"
-              :title="添加文本"
+              title="添加文本"
             >
               <el-icon :size="24"><Edit /></el-icon>
               <span class="tool-label">文本</span>
@@ -16,7 +16,7 @@
             <div
               class="tool-item"
               @click="addElement('image')"
-              :title="添加图片"
+              title="添加图片"
             >
               <el-icon :size="24"><Picture /></el-icon>
               <span class="tool-label">图片</span>
@@ -24,7 +24,7 @@
             <div
               class="tool-item"
               @click="addElement('rectangle')"
-              :title="添加矩形"
+              title="添加矩形"
             >
               <el-icon :size="24"><Crop /></el-icon>
               <span class="tool-label">矩形</span>
@@ -32,7 +32,7 @@
             <div
               class="tool-item"
               @click="addElement('line')"
-              :title="添加直线"
+              title="添加直线"
             >
               <el-icon :size="24"><Minus /></el-icon>
               <span class="tool-label">直线</span>
@@ -46,7 +46,7 @@
             <div
               class="tool-item"
               @click="addElement('barcode')"
-              :title="添加条形码"
+              title="添加条形码"
             >
               <el-icon :size="24"><Tickets /></el-icon>
               <span class="tool-label">条形码</span>
@@ -54,7 +54,7 @@
             <div
               class="tool-item"
               @click="addElement('qrcode')"
-              :title="添加二维码"
+              title="添加二维码"
             >
               <el-icon :size="24"><QRCode /></el-icon>
               <span class="tool-label">二维码</span>
@@ -228,6 +228,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { QRCode } from '@element-plus/icons-vue'
 import type { PaperSize, ElementType, PresetTemplate } from '@/types'
 import { useStore } from '@/store'
 import { createDefaultElement, paperSizes } from '@/utils/helpers'

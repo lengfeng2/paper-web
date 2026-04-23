@@ -13,8 +13,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import QRCode from 'qrcode'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import QRCodeLib from 'qrcode'
+import { QRCode } from '@element-plus/icons-vue'
 import type { TemplateElement } from '@/types'
 
 const props = defineProps<{
@@ -23,6 +24,11 @@ const props = defineProps<{
 }>()
 
 const qrCodeUrl = ref<string | null>(null)
+const isGenerating = ref(false)
+
+const currentContent = computed(() => {
+  return props.getElementContent(props.element)
+})
 
 const generateQRCode = async (content: string) => {
   if (!content || content.trim() === '') {
@@ -30,8 +36,14 @@ const generateQRCode = async (content: string) => {
     return
   }
 
+  if (isGenerating.value) {
+    return
+  }
+
+  isGenerating.value = true
+
   try {
-    const dataUrl = await QRCode.toDataURL(content, {
+    const dataUrl = await QRCodeLib.toDataURL(content, {
       width: 200,
       margin: 1,
       color: {
@@ -43,20 +55,13 @@ const generateQRCode = async (content: string) => {
   } catch (error) {
     console.error('Failed to generate QR code:', error)
     qrCodeUrl.value = null
+  } finally {
+    isGenerating.value = false
   }
 }
 
 watch(
-  () => props.element,
-  () => {
-    const content = props.getElementContent(props.element)
-    generateQRCode(content)
-  },
-  { deep: true, immediate: true }
-)
-
-watch(
-  () => props.getElementContent(props.element),
+  currentContent,
   (newContent) => {
     generateQRCode(newContent)
   }
